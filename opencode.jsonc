@@ -1,0 +1,57 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+
+  // AGENTS.md is the source of truth for build/test/verify commands.
+  "instructions": ["AGENTS.md"],
+
+  "mcp": {
+    // GitHub issues/PRs/CI context. Requires GITHUB_TOKEN in the environment.
+    "github": {
+      "type": "remote",
+      "url": "https://api.githubcopilot.com/mcp/",
+      "headers": {
+        "Authorization": "Bearer {env:GITHUB_TOKEN}"
+      },
+      "enabled": true
+    },
+    // Browser automation for verifying UI changes against a running Sonarr
+    // (dotnet _output/net10.0/Sonarr.dll -> http://localhost:8989).
+    // If the browser is missing on first use: npx playwright install chromium
+    "playwright": {
+      "type": "local",
+      "command": ["npx", "-y", "@playwright/mcp@latest"],
+      "enabled": true
+    }
+  },
+
+  // Last matching rule wins: broad defaults first, specific overrides last.
+  // Anything not listed (git commit/push, rm, running the app, ...) prompts,
+  // which matches the submission guardrails in AGENTS.md.
+  "permission": {
+    "edit": "allow",
+    "bash": {
+      "*": "ask",
+      "ls *": "allow",
+      "find *": "allow",
+      "head *": "allow",
+      "tail *": "allow",
+      "wc *": "allow",
+      "pwd": "allow",
+      "which *": "allow",
+      "file *": "allow",
+      "git status*": "allow",
+      "git log*": "allow",
+      "git diff*": "allow",
+      "git show*": "allow",
+      "git branch*": "allow",
+      "git fetch*": "allow",
+      "git remote*": "allow",
+      "git rev-parse*": "allow",
+      "git ls-files*": "allow",
+      "dotnet build *": "allow",
+      "dotnet test *": "allow",
+      "dotnet restore *": "allow",
+      "yarn *": "allow"
+    }
+  }
+}

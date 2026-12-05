@@ -48,3 +48,48 @@ When the guardrails activate:
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for the full contribution guidelines, including the AI usage policy.
+
+## Local Development
+
+This clone is a personal fork. `origin` = `kapiteintarzan/Sonarr`, `upstream` = `Sonarr/Sonarr`. The base branch is `develop`. The guardrails above apply to anything sent to upstream Sonarr.
+
+### Toolchain
+
+- .NET SDK 10.0.404, pinned in `global.json` (installed under `~/.dotnet`, added to PATH in `~/.zshrc`)
+- Node.js + yarn 1.22.22 (see `packageManager` in `package.json`)
+
+### Backend
+
+- Build: `dotnet build src/Sonarr.sln -p:Platform=Posix -c Debug` (solution platforms are `Posix` and `Windows`; use `Posix` on macOS/Linux)
+- Test project directories are `src/NzbDrone.*.Test/` but their assemblies are named `Sonarr.*.Test`, e.g. `dotnet test src/NzbDrone.Core.Test`
+- Run all built unit tests: `dotnet test _tests/net10.0/Sonarr.*.Test.dll --filter "TestCategory!=ManualTest&TestCategory!=IntegrationTest&TestCategory!=AutomationTest"` (test DLLs land in `_tests/net10.0/` after a build)
+- Run: `dotnet _output/net10.0/Sonarr.dll` then open http://localhost:8989
+
+### Frontend
+
+- Install: `yarn install --frozen-lockfile`
+- Dev server with HMR: `yarn start` (Vite on port 8959; Debug backend builds proxy UI requests to it)
+- Checks: `yarn typecheck`, `yarn lint`, `yarn stylelint`, `yarn build`
+- `yarn typecheck` generates `*.module.css.d.ts` files (gitignored, removed by `yarn clean`)
+
+### Hygiene
+
+- Never commit `_output/`, `_tests/`, `node_modules/`, or generated `*.module.css.d.ts` files — all are gitignored
+- Work on feature branches cut from `develop` and push to `origin` (your fork); do not push directly to `upstream`
+- Keep this file updated when build or verification commands change
+
+## AI Development Setup (opencode)
+
+This repo is configured for AI-focused development with opencode. Everything lives in-repo so it travels with the fork:
+
+- `opencode.jsonc` — project config: instructions, MCP servers (GitHub, Playwright), permission policy
+- `.opencode/skill/sonarr-architecture/SKILL.md` — architecture map (backend layering, DI conventions, migrations, frontend conventions). Load it before non-trivial backend, API, database, or frontend work
+- `.opencode/agent/verifier.md` — subagent that runs build/unit-test/frontend checks (scope auto-detected from changed files) and reports pass/fail without touching code
+- `.opencode/command/verify.md` — `/verify [backend|frontend|all]` shortcut that delegates to the verifier
+
+Conventions:
+
+- Permission policy: build/test/lint and read-only git commands are auto-allowed; everything else (including `git commit`/`git push`) prompts. This matches the guardrails above — the human owns every submission
+- The GitHub MCP server requires `GITHUB_TOKEN` in the environment; the Playwright MCP may need `npx playwright install chromium` once
+- opencode reads config at startup: quit and restart opencode after changing `opencode.jsonc`, agents, skills, or commands
+- When adding skills/agents/commands, keep this section and the skill files accurate — they are the onboarding doc for every future AI session
